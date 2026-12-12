@@ -3,6 +3,8 @@ name: pytest
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
   pytest:
@@ -12,6 +14,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: ${{ github.event_name == 'push' }}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -25,24 +29,17 @@ jobs:
         run: uv sync --locked --group dev
 
       - name: Run pytest
-        run: uv run pytest --cov=liesel_bctm --run-mcmc
+        run: uv run --locked pytest --cov=liesel_bctm --cov-report=term --cov-report=xml --run-mcmc
 
       - name: Create coverage badge
-        uses: tj-actions/coverage-badge-py@v1.8
-        with:
-          output: tests/coverage.svg
-          overwrite: true
+        run: uv run --locked genbadge coverage --local -i coverage.xml -o tests/coverage.svg
 
-      - name: Commit coverage.svg
+      - name: Publish coverage badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
+          git add tests/coverage.svg
+          git diff --cached --quiet && exit 0
           git config --local user.name "github-actions[bot]"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git ls-remote | grep refs/heads/pytest-cov && git remote set-branches --add origin pytest-cov && git fetch
-          git add tests/coverage.svg
-          git diff --staged --quiet || git commit -m "Updated coverage.svg"
-
-      - name: Push coverage.svg
-        uses: ad-m/github-push-action@master
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          branch: ${{ github.ref }}
+          git commit -m "Update coverage badge"
+          git push origin HEAD:main
