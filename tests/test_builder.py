@@ -225,8 +225,9 @@ class TestDistRegBuilderMCMC:
 
     @pytest.mark.mcmc
     def test_trafo_mcmc_uniform(self) -> None:
-        """Test successfull normalisation of a uniform response."""
-        y = rng.uniform(low=-2, high=2, size=n)
+        """Check that uniform quantiles map to standard normal quantiles."""
+        probabilities = (np.arange(n) + 0.5) / n
+        y = 4.0 * probabilities - 2.0
         ctmb = (
             CTMBuilder()
             .add_trafo(y, nparam=7, a=2.0, b=0.5)
@@ -250,8 +251,11 @@ class TestDistRegBuilderMCMC:
         assert z.mean() == pytest.approx(0.0, abs=0.2)
         assert z.std() == pytest.approx(1.0, abs=0.2)
 
-        _, p = scipy.stats.normaltest(z)
-        assert p > 0.05
+        # Compare on the probability scale. Simply standardizing y misses
+        # the target by up to 0.057 on this grid.
+        np.testing.assert_allclose(
+            scipy.stats.norm.cdf(z), probabilities, rtol=0.0, atol=0.04
+        )
 
     @pytest.mark.mcmc
     def test_lin_mcmc(self) -> None:
