@@ -426,3 +426,8 @@ gs.plot_param(results, "y_igvar")
 # | label: Diagnostic plots for variance of pspline
 gs.plot_param(results, "x_igvar")
 ```
+
+## Funding
+
+Funded by the Deutsche Forschungsgemeinschaft (DFG, German Research
+Foundation) – Project number 443179956.
