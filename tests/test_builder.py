@@ -8,16 +8,14 @@ from liesel_bctm.builder import CTMBuilder, MIPSDerivative, MITEDerivative, ctm_
 from liesel_bctm.custom_types import Array
 from liesel_bctm.distreg import mi_splines as mi
 
-seeds = np.array([1, 2, 3, 4])
-np.random.shuffle(seeds)
-
-rng = np.random.default_rng(seed=seeds[0])
+rng = np.random.default_rng(seed=1)
 
 n = 100
 x = rng.uniform(-2, 2, size=(n, 2))
 X = np.column_stack((np.ones(n), np.sort(x[:, 0]), x[:, 1]))
 coef = np.array([1.0, 0.0, 2.0])
-y = rng.normal(loc=X @ coef, scale=2)
+z_true = rng.standard_normal(n)
+y = X @ coef + 2.0 * z_true
 data = {"y": y, "x1": np.sort(x[:, 0]), "x2": x[:, 1]}
 
 
@@ -469,8 +467,10 @@ class TestDistRegBuilderMCMC:
         assert z.mean() == pytest.approx(0.0, abs=0.2)
         assert z.std() == pytest.approx(1.0, abs=0.2)
 
-        _, p = scipy.stats.normaltest(z)
-        assert p >= 0.05
+        # Even the simulated errors fail a normality test for this seed.
+        # Check recovery of each latent value instead (RMSE in standard deviations).
+        rmse = np.sqrt(np.mean((z - z_true) ** 2))
+        assert rmse < 0.4
 
     @pytest.mark.mcmc
     def test_trafo_teprod_full_mcmc2(self) -> None:
@@ -478,8 +478,10 @@ class TestDistRegBuilderMCMC:
         This test is a bit more challenging, since the response scale also depends on
         the covariate.
         """
+        rng = np.random.default_rng(seed=1)
         x = rng.uniform(-2, 2, size=n)
-        y = rng.normal(loc=2.0 + np.cos(x), scale=np.sqrt(np.exp(x)))
+        z_true = rng.standard_normal(n)
+        y = 2.0 + np.cos(x) + np.sqrt(np.exp(x)) * z_true
         ctmb = (
             CTMBuilder(data={"y": y, "x": x})
             .add_intercept()
@@ -504,5 +506,5 @@ class TestDistRegBuilderMCMC:
         assert z.mean() == pytest.approx(0.0, abs=0.2)
         assert z.std() == pytest.approx(1.0, abs=0.2)
 
-        _, p = scipy.stats.normaltest(z)
-        assert p >= 0.05
+        rmse = np.sqrt(np.mean((z - z_true) ** 2))
+        assert rmse < 0.4
