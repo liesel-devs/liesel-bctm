@@ -36,6 +36,7 @@ dev = [
     "pre-commit",
     "pytest",
     "pytest-cov",
+    "genbadge[coverage]>=1.1.3",
 ]
 
 pymc = ["pymc>=5.9"]
