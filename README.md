@@ -497,3 +497,8 @@ gs.plot_param(results, "x_igvar")
 ```
 
 ![](README_files/figure-commonmark/unnamed-chunk-2-3.png)
+
+## Funding
+
+Funded by the Deutsche Forschungsgemeinschaft (DFG, German Research
+Foundation) – Project number 443179956.
